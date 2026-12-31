@@ -1,0 +1,2337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ReelSplitter Studio</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #181b22;
+      --surface-2: #12151b;
+      --border: #262b36;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --danger: #ef4444;
+      --radius: 14px;
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Sticky Compact Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 52px;
+      background: rgba(15, 17, 21, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #0f1115;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Main Workspace Layout */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 12px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .preview-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      height: min(62vh, 520px);
+      aspect-ratio: 9 / 16;
+      max-width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #000;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    #previewCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #previewCanvas:active {
+      cursor: grabbing;
+    }
+
+    .drag-hint {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.66);
+      color: #f3f4f6;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .preview-footer {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .playback-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 8px;
+    }
+
+    .time-pill {
+      flex: 1;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Interactive Timeline */
+    .timeline-bar {
+      position: relative;
+      width: 100%;
+      height: 44px;
+      border-radius: 11px;
+      background: #0b0d11;
+      border: 1px solid var(--border);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .timeline-segments {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      border-radius: 10px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .timeline-seg {
+      height: 100%;
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.92);
+      overflow: hidden;
+      transition: background 0.15s ease;
+    }
+
+    .timeline-seg.active-seg {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+
+    .timeline-playhead {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #fff;
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .timeline-handles {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+    }
+
+    .timeline-handle {
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      width: 28px;
+      margin-left: -14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+
+    .timeline-handle-bar {
+      width: 6px;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 2px var(--bg);
+    }
+
+    /* Controls Column & Pill Tabs */
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .tab-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+
+    .tab-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-btn {
+      flex: 1 0 auto;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0f1115;
+    }
+
+    .tab-panels {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    /* Pinned Side-by-Side on Landscape / Tablets / Desktop */
+    @media (min-width: 768px), (orientation: landscape) and (min-width: 640px) {
+      .workspace {
+        flex-direction: row;
+        align-items: flex-start;
+        height: calc(100vh - 52px);
+        overflow: hidden;
+        padding: 12px 16px;
+        gap: 18px;
+      }
+
+      .preview-col {
+        flex: 0 0 auto;
+        width: clamp(270px, 38vw, 430px);
+        height: 100%;
+        justify-content: center;
+      }
+
+      .canvas-wrap {
+        height: calc(100vh - 188px);
+        max-height: calc(100vh - 96px);
+      }
+
+      .controls-col {
+        flex: 1;
+        height: 100%;
+        overflow: hidden;
+      }
+
+      .tab-panels {
+        flex: 1;
+        overflow-y: auto;
+        padding-right: 4px;
+        padding-bottom: 24px;
+      }
+    }
+
+    /* Cards & Subcards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .card-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .subcard {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Reel Durations Box */
+    .reel-durations-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 210px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .reel-dur-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: #0f1115;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+      text-align: left;
+      width: 100%;
+    }
+
+    .reel-dur-row:hover {
+      border-color: #3f4656;
+    }
+
+    .reel-dur-row.active {
+      border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .reel-dur-title {
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .reel-dur-row.active .reel-dur-title {
+      color: var(--accent);
+    }
+
+    .reel-dur-range {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: var(--muted);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .reel-dur-len {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 700;
+      color: var(--text);
+      font-size: 11px;
+      background: #232732;
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 520px) {
+      .grid-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: #d1d5db;
+    }
+
+    .field-val {
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+    }
+
+    .range-ends {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    button, .file-btn {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 9px 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    button:active, .file-btn:active {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-amber { background: var(--accent); color: #0f1115; }
+    .btn-amber:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-dark { background: #232732; color: var(--text); border-color: var(--border); }
+    .btn-dark:hover:not(:disabled) { background: #2c313f; }
+    .btn-danger { background: #450a0a; color: #fecaca; border-color: #991b1b; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+
+    input[type="text"], textarea {
+      width: 100%;
+      background: #0f1115;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    input[type="color"] {
+      width: 100%;
+      height: 38px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #0f1115;
+      padding: 3px;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #2b303c;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #f3f4f6;
+      border: 2px solid var(--accent);
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #f3f4f6;
+      border: 2px solid var(--accent);
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Progress Box */
+    .progress-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .progress-box.show {
+      display: flex;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #232732;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      transition: width 0.1s linear;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      background: #232732;
+      color: #fff;
+      border: 1px solid #3c4252;
+      border-radius: 11px;
+      padding: 9px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      max-width: 92vw;
+      text-align: center;
+      display: none;
+    }
+
+    .toast.show { display: block; }
+    .toast.error { background: #450a0a; border-color: #b91c1c; color: #fee2e2; }
+
+    /* Export Ready Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.show { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .export-item {
+      background: #0f1115;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .export-item video {
+      width: 100%;
+      max-height: 260px;
+      border-radius: 10px;
+      background: #000;
+      object-fit: contain;
+    }
+
+    .export-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 440px) {
+      .export-actions.has-share {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Hidden Source Video & Offscreen Watermark Canvas -->
+  <video id="sourceVideo" playsinline webkit-playsinline preload="auto" crossorigin="anonymous" class="hidden"></video>
+  <canvas id="wmOffscreen" class="hidden"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="6" cy="6" r="3"></circle>
+          <circle cx="6" cy="18" r="3"></circle>
+          <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+          <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+          <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+        </svg>
+      </div>
+      <span class="brand-title">ReelSplitter Studio</span>
+    </div>
+    <span id="headerReelBadge" class="badge">Reel 1 of 3</span>
+  </header>
+
+  <!-- Export Ready Modal -->
+  <div id="exportModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-card">
+      <div class="card-row">
+        <div>
+          <h2 id="exportModalTitle" style="margin:0; font-size:16px;">Export Ready</h2>
+          <p id="exportModalMeta" style="margin:2px 0 0; font-size:12px; color:var(--accent); font-weight:600;"></p>
+        </div>
+        <button id="closeModalBtn" type="button" class="btn-dark btn-sm">Close</button>
+      </div>
+      <div id="exportList" style="display:flex; flex-direction:column; gap:10px;"></div>
+      <p style="margin:0; font-size:11px; color:var(--muted); text-align:center; line-height:1.45;">
+        On iPad/iPhone Safari, tap <strong style="color:#f3f4f6;">Save / Share to Photos</strong> and select <strong style="color:#f3f4f6;">Save Video</strong>.
+      </p>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Left Column: Pinned 9:16 Preview + Playback + Timeline -->
+    <section class="preview-col">
+      <div class="canvas-wrap">
+        <canvas id="previewCanvas" width="1080" height="1920"></canvas>
+        <div class="drag-hint">Drag caption, watermark, or @reply</div>
+      </div>
+
+      <div class="preview-footer">
+        <div class="playback-bar">
+          <button id="prevReelBtn" type="button" class="btn-dark btn-sm" title="Previous Reel">◀</button>
+          <button id="playPauseBtn" type="button" class="btn-amber btn-sm">Play</button>
+          <div id="timeReadout" class="time-pill">00:00.0 / 00:30.0</div>
+          <button id="nextReelBtn" type="button" class="btn-dark btn-sm" title="Next Reel">▶</button>
+        </div>
+
+        <div id="timelineBar" class="timeline-bar" aria-label="Interactive Timeline">
+          <div id="timelineSegs" class="timeline-segments"></div>
+          <div id="timelinePlayhead" class="timeline-playhead" style="left:0%;"></div>
+          <div id="timelineHandles" class="timeline-handles"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: 5-Tab Pill Bar + Scrollable Panels -->
+    <section class="controls-col">
+      <nav class="tab-bar" role="tablist" aria-label="Studio Controls">
+        <button type="button" class="tab-btn active" data-tab="video" role="tab" aria-selected="true">Video</button>
+        <button type="button" class="tab-btn" data-tab="captions" role="tab" aria-selected="false">Captions</button>
+        <button type="button" class="tab-btn" data-tab="watermark" role="tab" aria-selected="false">Watermark</button>
+        <button type="button" class="tab-btn" data-tab="reply" role="tab" aria-selected="false">Reply</button>
+        <button type="button" class="tab-btn" data-tab="export" role="tab" aria-selected="false">Export</button>
+      </nav>
+
+      <div class="tab-panels">
+        <!-- 1. VIDEO TAB -->
+        <div id="panel-video" class="tab-panel active" role="tabpanel">
+          <div class="card">
+            <div class="card-row">
+              <div>
+                <h2>Video Source</h2>
+                <p id="videoMetaText" class="card-sub">Demo mode (30.0s) — upload MP4 / MOV / WebM</p>
+              </div>
+              <label class="file-btn btn-amber btn-sm">
+                <span>Upload Video</span>
+                <input id="videoInput" type="file" accept="video/*" class="hidden" />
+              </label>
+            </div>
+
+            <!-- Video Y Position -->
+            <div class="subcard">
+              <div class="card-row">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <label for="videoYSlider" style="font-size:12px; font-weight:700;">Video Y Position</label>
+                  <span id="videoYBadge" class="badge badge-mono">38%</span>
+                </div>
+                <button id="resetVideoYBtn" type="button" class="btn-dark btn-sm">Reset 38%</button>
+              </div>
+              <input id="videoYSlider" type="range" min="10" max="80" step="1" value="38" />
+              <div class="range-ends">
+                <span>10%</span><span>38%</span><span>80%</span>
+              </div>
+            </div>
+
+            <!-- Equal Clip Duration + Apply to All Reels -->
+            <div class="subcard">
+              <div class="card-row">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <label for="equalDurSlider" style="font-size:12px; font-weight:700;">Equal Clip Duration</label>
+                  <span id="equalDurBadge" class="badge badge-mono">10s</span>
+                </div>
+                <span id="equalClampMsg" style="font-size:11px; color:var(--accent); font-weight:700;"></span>
+              </div>
+              <input id="equalDurSlider" type="range" min="1" max="60" step="1" value="10" />
+              <div class="range-ends">
+                <span>1s</span><span>30s</span><span>60s</span>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button id="applyAllDurBtn" type="button" class="btn-amber btn-sm" style="flex:1;">Apply to All Reels</button>
+                <button id="resetEqualBtn" type="button" class="btn-dark btn-sm">Reset Equal</button>
+              </div>
+
+              <!-- Live Reel Durations Box -->
+              <div style="margin-top:4px;">
+                <div style="font-size:11px; font-weight:700; color:var(--muted); margin-bottom:6px;">
+                  Reel Durations (tap any reel to jump)
+                </div>
+                <div id="reelDurationsBox" class="reel-durations-box"></div>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="playActiveBtn" type="button" class="btn-amber" style="flex:1;">Play Active Reel</button>
+              <button id="muteBtn" type="button" class="btn-dark">Mute: Off</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. CAPTIONS TAB -->
+        <div id="panel-captions" class="tab-panel" role="tabpanel">
+          <div class="card">
+            <div class="card-row">
+              <div>
+                <h2>Captions (1 Line = 1 Reel)</h2>
+                <p class="card-sub">Automatically syncs reels, timeline cuts, and @Reply Cards 1:1.</p>
+              </div>
+              <span id="captionsCountBadge" class="badge">3 reels</span>
+            </div>
+            <textarea id="captionsInput" rows="5" placeholder="Paste one caption per line...">Mighty Mouse finally got to be the big guy and Butterbean smiled 😭
+POV: you let a flyweight fight a super heavyweight in UFC 6
+Nobody warned the fighters about the ropes in PRIDE FC</textarea>
+
+            <div class="grid-2">
+              <label class="field">
+                <span class="field-label"><span>Font Size</span><span id="textSizeVal" class="field-val">48px</span></span>
+                <input id="textSizeSlider" type="range" min="28" max="96" step="1" value="48" />
+              </label>
+              <label class="field">
+                <span class="field-label"><span>Caption Y Position</span><span id="textYVal" class="field-val">14%</span></span>
+                <input id="textYSlider" type="range" min="4" max="45" step="1" value="14" />
+              </label>
+              <label class="field">
+                <span class="field-label"><span>Text Color</span></span>
+                <input id="textColorPicker" type="color" value="#111827" />
+              </label>
+              <label class="field">
+                <span class="field-label"><span>Canvas Background</span></span>
+                <input id="canvasBgPicker" type="color" value="#ffffff" />
+              </label>
+              <label class="check-row" style="grid-column: 1 / -1;">
+                <input id="textBoldToggle" type="checkbox" />
+                <span>Bold Caption (Weight 700)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. WATERMARK TAB -->
+        <div id="panel-watermark" class="tab-panel" role="tabpanel">
+          <div class="card">
+            <div class="card-row">
+              <div>
+                <h2>Watermark Overlay</h2>
+                <p class="card-sub">Corner-sampled BG removal + expanded 60–1200px scale.</p>
+              </div>
+              <label class="file-btn btn-amber btn-sm">
+                <span>Upload Image</span>
+                <input id="wmInput" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+
+            <div class="card-row">
+              <label class="check-row">
+                <input id="wmRemoveBgToggle" type="checkbox" checked />
+                <span>Auto Remove Background</span>
+              </label>
+              <button id="wmClearBtn" type="button" class="btn-dark btn-sm">Remove Watermark</button>
+            </div>
+
+            <div class="grid-2">
+              <label class="field">
+                <span class="field-label"><span>Color Tolerance</span><span id="wmTolVal" class="field-val">40</span></span>
+                <input id="wmTolSlider" type="range" min="5" max="100" step="1" value="40" />
+              </label>
+              <label class="field">
+                <span class="field-label"><span>Watermark Size</span><span id="wmSizeVal" class="field-val">360px</span></span>
+                <input id="wmSizeSlider" type="range" min="60" max="1200" step="10" value="360" />
+              </label>
+              <label class="field">
+                <span class="field-label"><span>Opacity</span><span id="wmOpacityVal" class="field-val">95%</span></span>
+                <input id="wmOpacitySlider" type="range" min="10" max="100" step="1" value="95" />
+              </label>
+              <label class="field">
+                <span class="field-label"><span>Watermark X</span><span id="wmXVal" class="field-val">50%</span></span>
+                <input id="wmXSlider" type="range" min="0" max="100" step="1" value="50" />
+              </label>
+              <label class="field" style="grid-column: 1 / -1;">
+                <span class="field-label"><span>Watermark Y</span><span id="wmYVal" class="field-val">66%</span></span>
+                <input id="wmYSlider" type="range" min="0" max="100" step="1" value="66" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. REPLY TAB -->
+        <div id="panel-reply" class="tab-panel" role="tabpanel">
+          <div class="card">
+            <div class="card-row">
+              <div>
+                <h2>Flat @Reply Card <span id="replyReelBadge" class="badge" style="margin-left:6px;">Reel 1</span></h2>
+                <p class="card-sub">Borderless overlay with random non-real canvas avatars.</p>
+              </div>
+              <label class="check-row" style="color:var(--accent);">
+                <input id="replyShowToggle" type="checkbox" checked />
+                <span>Show</span>
+              </label>
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="randomizeThisBtn" type="button" class="btn-amber btn-sm">Randomize This</button>
+              <button id="randomizeAllBtn" type="button" class="btn-dark btn-sm">Randomize All</button>
+            </div>
+
+            <div class="grid-2">
+              <label class="field">
+                <span class="field-label"><span>Name</span></span>
+                <input id="replyNameInput" type="text" />
+              </label>
+              <label class="field">
+                <span class="field-label"><span>@handle</span></span>
+                <input id="replyHandleInput" type="text" />
+              </label>
+              <label class="field" style="grid-column: 1 / -1;">
+                <span class="field-label"><span>Reply Text</span></span>
+                <textarea id="replyTextInput" rows="2"></textarea>
+              </label>
+              <label class="field" style="grid-column: 1 / -1;">
+                <span class="field-label"><span>Reply Y Position</span><span id="replyYVal" class="field-val">76%</span></span>
+                <input id="replyYSlider" type="range" min="50" max="95" step="1" value="76" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. EXPORT TAB -->
+        <div id="panel-export" class="tab-panel" role="tabpanel">
+          <div class="card">
+            <div>
+              <h2>Export Reels</h2>
+              <p class="card-sub">Strict start/end cutoff enforcement. Prefers MP4 with audio (WebM fallback).</p>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button id="exportActiveBtn" type="button" class="btn-amber">Export Active Reel</button>
+              <button id="exportAllBtn" type="button" class="btn-dark">Export All Reels</button>
+            </div>
+
+            <div id="exportProgressBox" class="progress-box">
+              <div class="card-row">
+                <span id="exportStatusText" style="font-size:12px; font-weight:700;">Preparing...</span>
+                <span id="exportPctText" class="badge badge-mono">0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="exportProgressFill" class="progress-fill"></div>
+              </div>
+              <button id="cancelExportBtn" type="button" class="btn-danger btn-sm">Cancel Export</button>
+            </div>
+
+            <div class="subcard">
+              <div style="font-size:12px; font-weight:700;">Detected Browser MIME Type</div>
+              <div id="mimeReadout" style="font-size:12px; color:var(--muted); font-family:ui-monospace,monospace;">Checking...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const $ = (id) => document.getElementById(id);
+      const canvas = $('previewCanvas');
+      const ctx = canvas.getContext('2d');
+      const video = $('sourceVideo');
+      const wmOffscreen = $('wmOffscreen');
+      const wmCtx = wmOffscreen.getContext('2d', { willReadFrequently: true });
+
+      let toastTimer = null;
+      function showToast(msg, isError = false, ms = 3000) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.className = isError ? 'toast show error' : 'toast show';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.className = 'toast'; }, ms);
+      }
+
+      function fmtTime(sec) {
+        const s = Math.max(0, Number(sec) || 0);
+        const m = Math.floor(s / 60);
+        const r = (s % 60).toFixed(1).padStart(4, '0');
+        return `${String(m).padStart(2, '0')}:${r}`;
+      }
+
+      function fmtSec(sec) {
+        return `${Math.max(0, Number(sec) || 0).toFixed(1)}s`;
+      }
+
+      function fmtBytes(bytes) {
+        if (!bytes) return '0 KB';
+        if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+        return `${Math.round(bytes / 1024)} KB`;
+      }
+
+      function pick(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function initialsOf(name) {
+        const parts = (name || 'JM').trim().split(/\s+/);
+        if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+        return (parts[0] || 'JM').slice(0, 2).toUpperCase();
+      }
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      // ==================================================
+      // CENTRAL STATE
+      // ==================================================
+      const state = {
+        videoLoaded: false,
+        videoUrl: null,
+        duration: 30,
+        playheadTime: 0,
+        isPlaying: false,
+        isMuted: false,
+        isRecording: false,
+        cancelRequested: false,
+        activeRecorder: null,
+        rafId: null,
+        lastTickMs: 0,
+
+        // Single-instance Web Audio API graph
+        audioCtx: null,
+        audioSourceNode: null,
+        audioDestNode: null,
+        audioConnected: false,
+
+        lines: [],
+        cuts: [0, 10, 20, 30],
+        activeReelIndex: 0,
+        targetClipDur: 10,
+
+        canvasBgColor: '#ffffff',
+        videoY: 0.38,
+
+        text: {
+          size: 48,
+          x: 0.07,
+          y: 0.14,
+          color: '#111827',
+          bold: false,
+        },
+
+        watermark: {
+          rawImg: null,
+          processedCanvas: null,
+          removeBg: true,
+          tolerance: 40,
+          sizePx: 360,
+          opacity: 0.95,
+          x: 0.50,
+          y: 0.66,
+        },
+
+        reply: {
+          show: true,
+          x: 0.50,
+          y: 0.76,
+        },
+        replies: [],
+
+        activeDrag: null,
+        exportedItems: [],
+      };
+
+      const hitboxes = { text: null, watermark: null, reply: null };
+
+      const FICTIONAL_NAMES = [
+        'Jake Morrison', 'Marcus Vega', 'Devon Cole', 'Tyler Brooks', 'Omar Reyes',
+        'Chris Tanaka', 'Samira Patel', 'Jordan Hayes', 'Malik Carter', 'Lucas Bennett',
+        'Noah Delgado', 'Kobe Sanders', 'Aiden Morales', 'Darius Knight', 'Zack Hoffman',
+        'Leo Watanabe', 'Trey Marshall', 'Rohan Mehta', 'Caleb Ortiz', 'Dylan Foster',
+        'Mateo Silva', 'Gavin Price', 'Isaac Park', 'Tariq Hassan', 'Ethan Novak',
+      ];
+
+      const REPLY_POOL = [
+        'all that size and no chin 😭',
+        'bro forgot there was no cage to lean on',
+        'openweight matchmaking is pure comedy',
+        'ref stood them up like a disappointed dad',
+        'flyweight speed vs heavyweight mass is unreal',
+        'nobody warned him about those ropes 💀',
+        'that first clean shot changed the whole energy',
+        'grand prix mode is actually stressful',
+        'pride fc presentation hits completely different',
+        'mighty mouse really locked in for this one',
+        'he brought a tank to a sprint contest',
+        'corner ropes really said not today',
+        'smaller fighter had zero respect for the weight gap',
+        'crowd went wild before the combo even finished',
+        'how is this matchup even legal in ufc 6',
+        'bro stood across from butterbean and did not blink',
+        'one slip and the whole tournament bracket flips',
+        'max holloway reaction says everything',
+        'that rope bounce looked personal',
+        'actual peak gaming moment right here',
+      ];
+
+      function makeRandomReply(usedNames = new Set()) {
+        const avail = FICTIONAL_NAMES.filter((n) => !usedNames.has(n));
+        const name = pick(avail.length ? avail : FICTIONAL_NAMES);
+        const clean = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const suffix = pick(['_', 'mma', 'tv', 'yt', 'fc', '99', 'clips', '']);
+        return {
+          name,
+          handle: `@${clean}${suffix}`,
+          text: pick(REPLY_POOL),
+          avatarSeed: Math.floor(Math.random() * 10000000),
+        };
+      }
+
+      // ==================================================
+      // TABS
+      // ==================================================
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            const on = b === btn;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          document.querySelectorAll('.tab-panel').forEach((p) => {
+            p.classList.toggle('active', p.id === `panel-${target}`);
+          });
+        });
+      });
+
+      // ==================================================
+      // CAPTIONS, REPLIES, TIMELINE & REEL DURATIONS BOX
+      // ==================================================
+      function parseLines() {
+        const raw = $('captionsInput').value || '';
+        const list = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+        return list.length > 0 ? list : ['Add a caption line...'];
+      }
+
+      function syncRepliesToLines() {
+        const target = state.lines.length;
+        if (state.replies.length > target) {
+          state.replies = state.replies.slice(0, target);
+        } else {
+          const used = new Set(state.replies.map((r) => r.name));
+          while (state.replies.length < target) {
+            const r = makeRandomReply(used);
+            used.add(r.name);
+            state.replies.push(r);
+          }
+        }
+        syncReplyEditor();
+      }
+
+      function syncReplyEditor() {
+        const idx = Math.max(0, Math.min(state.activeReelIndex, state.replies.length - 1));
+        const r = state.replies[idx] || makeRandomReply();
+        $('replyReelBadge').textContent = `Reel ${idx + 1}`;
+        $('replyNameInput').value = r.name || '';
+        $('replyHandleInput').value = r.handle || '';
+        $('replyTextInput').value = r.text || '';
+      }
+
+      function updateReadouts() {
+        $('headerReelBadge').textContent = `Reel ${state.activeReelIndex + 1} of ${state.lines.length}`;
+        $('timeReadout').textContent = `${fmtTime(state.playheadTime)} / ${fmtTime(state.duration)}`;
+        const pct = state.duration > 0 ? Math.min(100, Math.max(0, (state.playheadTime / state.duration) * 100)) : 0;
+        $('timelinePlayhead').style.left = `${pct}%`;
+      }
+
+      function renderReelDurationsBox() {
+        const box = $('reelDurationsBox');
+        if (!box) return;
+        box.innerHTML = '';
+
+        for (let i = 0; i < state.cuts.length - 1; i++) {
+          const start = state.cuts[i];
+          const end = state.cuts[i + 1];
+          const len = Math.max(0, end - start);
+
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = i === state.activeReelIndex ? 'reel-dur-row active' : 'reel-dur-row';
+          row.innerHTML = `
+            <span class="reel-dur-title">Reel ${i + 1}</span>
+            <span class="reel-dur-range">${fmtSec(start)} – ${fmtSec(end)}</span>
+            <span class="reel-dur-len">(${fmtSec(len)})</span>
+          `;
+          row.addEventListener('click', () => selectReel(i));
+          box.appendChild(row);
+        }
+      }
+
+      function renderTimeline() {
+        const segWrap = $('timelineSegs');
+        const handleWrap = $('timelineHandles');
+        segWrap.innerHTML = '';
+        handleWrap.innerHTML = '';
+
+        const total = Math.max(0.1, state.duration);
+        const palette = [
+          'rgba(245,158,11,0.28)',
+          'rgba(59,130,246,0.28)',
+          'rgba(16,185,129,0.28)',
+          'rgba(168,85,247,0.28)',
+          'rgba(244,63,94,0.28)',
+        ];
+
+        for (let i = 0; i < state.cuts.length - 1; i++) {
+          const wPct = Math.max(0, ((state.cuts[i + 1] - state.cuts[i]) / total) * 100);
+          const seg = document.createElement('div');
+          seg.className = i === state.activeReelIndex ? 'timeline-seg active-seg' : 'timeline-seg';
+          seg.style.width = `${wPct}%`;
+          seg.style.background = palette[i % palette.length];
+          seg.textContent = wPct > 8 ? `R${i + 1}` : '';
+          segWrap.appendChild(seg);
+        }
+
+        for (let i = 1; i < state.cuts.length - 1; i++) {
+          const pct = Math.min(100, Math.max(0, (state.cuts[i] / total) * 100));
+          const handle = document.createElement('div');
+          handle.className = 'timeline-handle';
+          handle.style.left = `${pct}%`;
+          handle.innerHTML = '<div class="timeline-handle-bar"></div>';
+
+          handle.addEventListener('pointerdown', (ev) => {
+            ev.preventDefault();
+            try { handle.setPointerCapture(ev.pointerId); } catch (_) {}
+            const barRect = $('timelineBar').getBoundingClientRect();
+
+            const onMove = (mEv) => {
+              const ratio = Math.min(1, Math.max(0, (mEv.clientX - barRect.left) / Math.max(1, barRect.width)));
+              let t = ratio * total;
+              t = Math.max(state.cuts[i - 1], Math.min(state.cuts[i + 1], t));
+              state.cuts[i] = Number(t.toFixed(2));
+              handle.style.left = `${(state.cuts[i] / total) * 100}%`;
+
+              const segEls = segWrap.children;
+              for (let k = 0; k < segEls.length; k++) {
+                const nw = Math.max(0, ((state.cuts[k + 1] - state.cuts[k]) / total) * 100);
+                segEls[k].style.width = `${nw}%`;
+                segEls[k].textContent = nw > 8 ? `R${k + 1}` : '';
+              }
+              $('equalClampMsg').textContent = 'Custom cuts';
+              renderReelDurationsBox();
+              updateReadouts();
+            };
+
+            const onUp = (uEv) => {
+              try { handle.releasePointerCapture(uEv.pointerId); } catch (_) {}
+              handle.removeEventListener('pointermove', onMove);
+              handle.removeEventListener('pointerup', onUp);
+              handle.removeEventListener('pointercancel', onUp);
+            };
+
+            handle.addEventListener('pointermove', onMove);
+            handle.addEventListener('pointerup', onUp);
+            handle.addEventListener('pointercancel', onUp);
+          });
+
+          handleWrap.appendChild(handle);
+        }
+
+        renderReelDurationsBox();
+        updateReadouts();
+      }
+
+      function applyTargetDurationToAll() {
+        const sec = Math.max(1, Math.min(60, Math.round(Number($('equalDurSlider').value) || 10)));
+        state.targetClipDur = sec;
+        $('equalDurBadge').textContent = `${sec}s`;
+
+        const n = Math.max(1, state.lines.length);
+        const maxDur = Math.max(0.1, state.duration);
+        const needed = n * sec;
+        const clamped = needed > maxDur;
+
+        state.cuts = Array.from({ length: n + 1 }, (_, i) => Number(Math.min(maxDur, i * sec).toFixed(2)));
+        if (state.activeReelIndex >= n) state.activeReelIndex = n - 1;
+
+        const start = state.cuts[state.activeReelIndex] || 0;
+        state.playheadTime = start;
+        if (state.videoLoaded) {
+          try { video.currentTime = start; } catch (_) {}
+        }
+
+        $('equalClampMsg').textContent = clamped
+          ? `Clamped to ${fmtSec(maxDur)}`
+          : `${n} × ${sec}s applied`;
+
+        renderTimeline();
+        drawFrame();
+        showToast(
+          clamped
+            ? `Applied ${sec}s (clamped to ${fmtSec(maxDur)} video length)`
+            : `Applied ${sec}s to all ${n} reels`
+        );
+      }
+
+      function resetEqualCuts() {
+        const n = Math.max(1, state.lines.length);
+        const step = state.duration / n;
+        state.cuts = Array.from({ length: n + 1 }, (_, i) => Number((i * step).toFixed(2)));
+        state.cuts[n] = Number(state.duration.toFixed(2));
+        if (state.activeReelIndex >= n) state.activeReelIndex = n - 1;
+
+        const sv = Math.max(1, Math.min(60, Math.round(step)));
+        state.targetClipDur = sv;
+        $('equalDurSlider').value = String(sv);
+        $('equalDurBadge').textContent = `${sv}s`;
+        $('equalClampMsg').textContent = `${step.toFixed(1)}s each`;
+
+        renderTimeline();
+      }
+
+      function selectReel(idx) {
+        state.activeReelIndex = Math.max(0, Math.min(idx, state.lines.length - 1));
+        const start = state.cuts[state.activeReelIndex] || 0;
+        state.playheadTime = start;
+        if (state.videoLoaded) {
+          try { video.currentTime = start; } catch (_) {}
+        }
+        syncReplyEditor();
+        renderTimeline();
+        drawFrame();
+      }
+
+      function handleCaptionsChange() {
+        const prevLen = state.lines.length;
+        state.lines = parseLines();
+        $('captionsCountBadge').textContent = `${state.lines.length} reel${state.lines.length === 1 ? '' : 's'}`;
+        syncRepliesToLines();
+        if (state.lines.length !== prevLen || state.cuts.length !== state.lines.length + 1) {
+          resetEqualCuts();
+        } else {
+          renderReelDurationsBox();
+          updateReadouts();
+        }
+        drawFrame();
+      }
+
+      // ==================================================
+      // SAFE SINGLE-INSTANCE WEB AUDIO API
+      // ==================================================
+      function ensureAudioGraph() {
+        if (!state.videoLoaded) return null;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          if (!state.audioCtx) state.audioCtx = new AudioCtx();
+          if (state.audioCtx.state === 'suspended') {
+            state.audioCtx.resume().catch(() => {});
+          }
+          if (!state.audioConnected) {
+            state.audioSourceNode = state.audioCtx.createMediaElementSource(video);
+            state.audioDestNode = state.audioCtx.createMediaStreamDestination();
+            state.audioSourceNode.connect(state.audioCtx.destination);
+            state.audioSourceNode.connect(state.audioDestNode);
+            state.audioConnected = true;
+          }
+          return state.audioDestNode;
+        } catch (err) {
+          console.warn('Web Audio API warning:', err);
+          return null;
+        }
+      }
+
+      // ==================================================
+      // VIDEO UPLOAD & PLAYBACK
+      // ==================================================
+      $('videoInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          pausePlayback();
+          if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
+          state.videoUrl = URL.createObjectURL(file);
+          video.src = state.videoUrl;
+          video.muted = state.isMuted;
+          video.load();
+          showToast('Loading video...');
+        } catch (err) {
+          showToast(`Video load error: ${err.message}`, true);
+        }
+      });
+
+      video.addEventListener('loadedmetadata', () => {
+        if (Number.isFinite(video.duration) && video.duration > 0) {
+          state.videoLoaded = true;
+          state.duration = video.duration;
+          state.playheadTime = 0;
+          $('videoMetaText').textContent = `Loaded: ${fmtTime(state.duration)} (${video.videoWidth}×${video.videoHeight})`;
+          resetEqualCuts();
+          try { video.currentTime = 0; } catch (_) {}
+          drawFrame();
+          showToast(`Video loaded (${fmtTime(state.duration)})`);
+        }
+      });
+
+      video.addEventListener('seeked', () => drawFrame());
+      video.addEventListener('error', () => {
+        state.videoLoaded = false;
+        showToast('Could not decode this video format.', true);
+      });
+
+      function setPlayButtons(playing) {
+        $('playPauseBtn').textContent = playing ? 'Pause' : 'Play';
+        $('playActiveBtn').textContent = playing ? 'Pause Active Reel' : 'Play Active Reel';
+      }
+
+      function startPlayback() {
+        if (state.isPlaying) return;
+        state.isPlaying = true;
+        state.lastTickMs = performance.now();
+        setPlayButtons(true);
+
+        if (state.videoLoaded && !state.isMuted) ensureAudioGraph();
+
+        const segStart = state.cuts[state.activeReelIndex] || 0;
+        const segEnd = state.cuts[state.activeReelIndex + 1] ?? state.duration;
+        if (state.playheadTime < segStart || state.playheadTime >= segEnd) {
+          state.playheadTime = segStart;
+        }
+
+        if (state.videoLoaded) {
+          try {
+            if (Math.abs(video.currentTime - state.playheadTime) > 0.12) {
+              video.currentTime = state.playheadTime;
+            }
+            const p = video.play();
+            if (p && p.catch) p.catch(() => {});
+          } catch (_) {}
+        }
+
+        const tick = (now) => {
+          if (!state.isPlaying) return;
+          const dt = (now - state.lastTickMs) / 1000;
+          state.lastTickMs = now;
+
+          const s = state.cuts[state.activeReelIndex] || 0;
+          const e = state.cuts[state.activeReelIndex + 1] ?? state.duration;
+
+          if (state.videoLoaded) {
+            state.playheadTime = video.currentTime;
+            if (state.playheadTime >= e && !state.isRecording) {
+              try { video.currentTime = s; } catch (_) {}
+              state.playheadTime = s;
+            }
+          } else {
+            state.playheadTime += dt;
+            if (state.playheadTime >= e && !state.isRecording) {
+              state.playheadTime = s;
+            }
+          }
+
+          updateReadouts();
+          drawFrame();
+          state.rafId = requestAnimationFrame(tick);
+        };
+        state.rafId = requestAnimationFrame(tick);
+      }
+
+      function pausePlayback() {
+        state.isPlaying = false;
+        if (state.rafId) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+        if (state.videoLoaded) {
+          try { video.pause(); } catch (_) {}
+        }
+        setPlayButtons(false);
+      }
+
+      function togglePlay() {
+        if (state.audioCtx && state.audioCtx.state === 'suspended') {
+          state.audioCtx.resume().catch(() => {});
+        }
+        if (state.isPlaying) pausePlayback();
+        else startPlayback();
+      }
+
+      $('playPauseBtn').addEventListener('click', togglePlay);
+      $('playActiveBtn').addEventListener('click', togglePlay);
+      $('prevReelBtn').addEventListener('click', () => selectReel(state.activeReelIndex - 1));
+      $('nextReelBtn').addEventListener('click', () => selectReel(state.activeReelIndex + 1));
+
+      $('muteBtn').addEventListener('click', () => {
+        state.isMuted = !state.isMuted;
+        video.muted = state.isMuted;
+        $('muteBtn').textContent = state.isMuted ? 'Mute: On' : 'Mute: Off';
+      });
+
+      // ==================================================
+      // WATERMARK CORNER-SAMPLING BACKGROUND REMOVAL
+      // ==================================================
+      function processWatermark() {
+        const img = state.watermark.rawImg;
+        if (!img) {
+          state.watermark.processedCanvas = null;
+          drawFrame();
+          return;
+        }
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) return;
+
+        wmOffscreen.width = w;
+        wmOffscreen.height = h;
+        wmCtx.clearRect(0, 0, w, h);
+        wmCtx.drawImage(img, 0, 0, w, h);
+
+        if (state.watermark.removeBg) {
+          try {
+            const imgData = wmCtx.getImageData(0, 0, w, h);
+            const d = imgData.data;
+            const corners = [
+              0,
+              (w - 1) * 4,
+              ((h - 1) * w) * 4,
+              ((h - 1) * w + (w - 1)) * 4,
+            ];
+            let tr = 0, tg = 0, tb = 0;
+            corners.forEach((idx) => { tr += d[idx]; tg += d[idx + 1]; tb += d[idx + 2]; });
+            tr /= 4; tg /= 4; tb /= 4;
+
+            const tol = state.watermark.tolerance;
+            const feather = 18;
+            for (let i = 0; i < d.length; i += 4) {
+              const dist = Math.sqrt((d[i] - tr) ** 2 + (d[i + 1] - tg) ** 2 + (d[i + 2] - tb) ** 2);
+              if (dist < tol) {
+                d[i + 3] = 0;
+              } else if (dist < tol + feather) {
+                d[i + 3] = Math.round(d[i + 3] * ((dist - tol) / feather));
+              }
+            }
+            wmCtx.putImageData(imgData, 0, 0);
+          } catch (_) {
+            showToast('Background removal skipped for this image.', true);
+          }
+        }
+        state.watermark.processedCanvas = wmOffscreen;
+        drawFrame();
+      }
+
+      $('wmInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          state.watermark.rawImg = img;
+          processWatermark();
+          URL.revokeObjectURL(url);
+          showToast('Watermark uploaded');
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          showToast('Could not load watermark image.', true);
+        };
+        img.src = url;
+      });
+
+      $('wmClearBtn').addEventListener('click', () => {
+        state.watermark.rawImg = null;
+        state.watermark.processedCanvas = null;
+        $('wmInput').value = '';
+        drawFrame();
+        showToast('Watermark removed');
+      });
+
+      // ==================================================
+      // CANVAS RENDERING (1080 x 1920)
+      // ==================================================
+      function roundRectPath(c, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + rad, y);
+        c.arcTo(x + w, y, x + w, y + h, rad);
+        c.arcTo(x + w, y + h, x, y + h, rad);
+        c.arcTo(x, y + h, x, y, rad);
+        c.arcTo(x, y, x + w, y, rad);
+        c.closePath();
+      }
+
+      function wrapText(c, text, maxW) {
+        const words = (text || '').split(/\s+/);
+        const out = [];
+        let line = '';
+        for (const w of words) {
+          const test = line ? `${line} ${w}` : w;
+          if (c.measureText(test).width > maxW && line) {
+            out.push(line);
+            line = w;
+          } else {
+            line = test;
+          }
+        }
+        if (line) out.push(line);
+        return out.length ? out : [''];
+      }
+
+      function drawRandomAvatar(c, cx, cy, r, seed, initials) {
+        const rng = mulberry32(seed || 12345);
+        const pals = [
+          ['#f59e0b', '#ef4444'],
+          ['#3b82f6', '#8b5cf6'],
+          ['#10b981', '#06b6d4'],
+          ['#ec4899', '#f43f5e'],
+          ['#6366f1', '#22d3ee'],
+          ['#f97316', '#facc15'],
+          ['#14b8a6', '#3b82f6'],
+        ];
+        const pal = pals[Math.floor(rng() * pals.length)];
+        const style = Math.floor(rng() * 4);
+
+        c.save();
+        c.beginPath();
+        c.arc(cx, cy, r, 0, Math.PI * 2);
+        c.closePath();
+        c.clip();
+
+        const g = c.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+        g.addColorStop(0, pal[0]);
+        g.addColorStop(1, pal[1]);
+        c.fillStyle = g;
+        c.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+        if (style === 0) {
+          c.fillStyle = 'rgba(15,23,42,0.86)';
+          c.beginPath();
+          c.arc(cx, cy - r * 0.12, r * 0.34, 0, Math.PI * 2);
+          c.fill();
+          c.beginPath();
+          c.arc(cx, cy + r * 0.85, r * 0.62, Math.PI, 0);
+          c.fill();
+          c.fillStyle = 'rgba(255,255,255,0.92)';
+          roundRectPath(c, cx - r * 0.22, cy - r * 0.18, r * 0.44, r * 0.11, r * 0.05);
+          c.fill();
+        } else if (style === 1) {
+          c.fillStyle = 'rgba(15,23,42,0.88)';
+          c.beginPath();
+          c.arc(cx, cy - r * 0.08, r * 0.32, 0, Math.PI * 2);
+          c.fill();
+          c.beginPath();
+          c.arc(cx, cy + r * 0.86, r * 0.64, Math.PI, 0);
+          c.fill();
+          c.strokeStyle = 'rgba(255,255,255,0.92)';
+          c.lineWidth = Math.max(3, r * 0.1);
+          c.beginPath();
+          c.arc(cx, cy - r * 0.08, r * 0.41, Math.PI * 1.05, Math.PI * 1.95);
+          c.stroke();
+        } else if (style === 2) {
+          c.fillStyle = 'rgba(255,255,255,0.22)';
+          for (let k = 0; k < 3; k++) {
+            const bx = cx - r + rng() * r * 1.4;
+            const by = cy - r + rng() * r * 1.4;
+            const bs = r * (0.45 + rng() * 0.5);
+            c.save();
+            c.translate(bx + bs / 2, by + bs / 2);
+            c.rotate((rng() - 0.5) * 1.3);
+            roundRectPath(c, -bs / 2, -bs / 2, bs, bs, r * 0.12);
+            c.fill();
+            c.restore();
+          }
+          c.fillStyle = '#fff';
+          c.font = `800 ${Math.round(r * 0.72)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText(initials, cx, cy + 2);
+        } else {
+          c.fillStyle = 'rgba(0,0,0,0.2)';
+          c.beginPath();
+          c.arc(cx, cy, r * 0.8, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = '#fff';
+          c.font = `800 ${Math.round(r * 0.74)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText(initials, cx, cy + 2);
+        }
+        c.restore();
+      }
+
+      function drawDragBox(box) {
+        if (!box) return;
+        ctx.save();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([12, 8]);
+        roundRectPath(ctx, box.x, box.y, box.w, box.h, 12);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawFrame() {
+        const W = canvas.width;
+        const H = canvas.height;
+
+        // 1. Canvas Background
+        ctx.fillStyle = state.canvasBgColor || '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        // 2. 16:9 Video Preview (Video Y Position 10%–80%, default 38%)
+        const aspect = (state.videoLoaded && video.videoWidth && video.videoHeight)
+          ? video.videoWidth / video.videoHeight
+          : 16 / 9;
+        const vidW = W * 0.90;
+        const vidH = vidW / aspect;
+        const vidX = (W - vidW) / 2;
+        const vidY = H * state.videoY - vidH / 2;
+
+        ctx.save();
+        roundRectPath(ctx, vidX, vidY, vidW, vidH, 26);
+        ctx.clip();
+        if (state.videoLoaded && video.readyState >= 2) {
+          ctx.drawImage(video, vidX, vidY, vidW, vidH);
+        } else {
+          const g = ctx.createLinearGradient(vidX, vidY, vidX + vidW, vidY + vidH);
+          g.addColorStop(0, '#181b22');
+          g.addColorStop(1, '#262b36');
+          ctx.fillStyle = g;
+          ctx.fillRect(vidX, vidY, vidW, vidH);
+          ctx.fillStyle = '#e5e7eb';
+          ctx.font = '600 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('Upload a video in the Video tab', W / 2, vidY + vidH / 2 - 16);
+          ctx.fillStyle = '#9ca3af';
+          ctx.font = '400 24px ui-monospace, monospace';
+          ctx.fillText(`Demo ${fmtTime(state.playheadTime)}`, W / 2, vidY + vidH / 2 + 28);
+        }
+        ctx.restore();
+
+        // 3. Screenshot-Exact Top Caption (left-aligned, weight 500/700, zero stroke)
+        const caption = state.lines[state.activeReelIndex] || '';
+        const weight = state.text.bold ? '700' : '500';
+        ctx.save();
+        ctx.font = `${weight} ${state.text.size}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+        ctx.fillStyle = state.text.color || '#111827';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+
+        const maxTextW = W * Math.max(0.25, 1 - state.text.x - 0.06);
+        const wrapped = wrapText(ctx, caption, maxTextW);
+        const lineH = state.text.size * 1.24;
+        const blockH = wrapped.length * lineH;
+        const tx = W * state.text.x;
+        const ty = H * state.text.y - blockH / 2;
+
+        let maxLineW = 0;
+        wrapped.forEach((l, i) => {
+          maxLineW = Math.max(maxLineW, ctx.measureText(l).width);
+          ctx.fillText(l, tx, ty + i * lineH);
+        });
+        hitboxes.text = { x: tx - 14, y: ty - 12, w: maxLineW + 28, h: blockH + 24 };
+        ctx.restore();
+
+        // 4. Watermark Overlay (60px–1200px, opacity)
+        if (state.watermark.processedCanvas) {
+          const wm = state.watermark.processedCanvas;
+          const wmW = state.watermark.sizePx;
+          const wmH = wmW / (wm.width / Math.max(1, wm.height));
+          const wmX = W * state.watermark.x - wmW / 2;
+          const wmY = H * state.watermark.y - wmH / 2;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0.1, Math.min(1, state.watermark.opacity));
+          ctx.drawImage(wm, wmX, wmY, wmW, wmH);
+          ctx.restore();
+          hitboxes.watermark = { x: wmX, y: wmY, w: wmW, h: wmH };
+        } else {
+          hitboxes.watermark = null;
+        }
+
+        // 5. Completely Flat Borderless @Reply Card
+        if (state.reply.show) {
+          const r = state.replies[state.activeReelIndex] || makeRandomReply();
+          const cardW = 860;
+          const cardH = 190;
+          const cardX = W * state.reply.x - cardW / 2;
+          const cardY = H * state.reply.y - cardH / 2;
+          hitboxes.reply = { x: cardX, y: cardY, w: cardW, h: cardH };
+
+          const avR = 44;
+          const avX = cardX + 10 + avR;
+          const avY = cardY + 10 + avR;
+          drawRandomAvatar(ctx, avX, avY, avR, r.avatarSeed, initialsOf(r.name));
+
+          const bgHex = state.canvasBgColor || '#ffffff';
+          const br = parseInt(bgHex.slice(1, 3), 16) || 255;
+          const bg = parseInt(bgHex.slice(3, 5), 16) || 255;
+          const bb = parseInt(bgHex.slice(5, 7), 16) || 255;
+          const isDarkBg = (0.299 * br + 0.587 * bg + 0.114 * bb) < 128;
+
+          const textLeft = avX + avR + 22;
+          ctx.save();
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillStyle = isDarkBg ? '#f3f4f6' : '#111827';
+          ctx.font = '700 33px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.fillText(r.name || 'User', textLeft, cardY + 16);
+
+          ctx.fillStyle = isDarkBg ? '#9ca3af' : '#6b7280';
+          ctx.font = '400 26px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.fillText(r.handle || '@user', textLeft, cardY + 56);
+
+          ctx.fillStyle = isDarkBg ? '#fafafa' : '#111827';
+          ctx.font = '500 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.fillText(r.text || '', cardX + 10, cardY + 116, cardW - 20);
+          ctx.restore();
+        } else {
+          hitboxes.reply = null;
+        }
+
+        if (!state.isRecording && state.activeDrag && hitboxes[state.activeDrag]) {
+          drawDragBox(hitboxes[state.activeDrag]);
+        }
+      }
+
+      // ==================================================
+      // CANVAS POINTER EVENTS
+      // ==================================================
+      function canvasPt(ev) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((ev.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width,
+          y: ((ev.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height,
+        };
+      }
+
+      function hit(pt, box) {
+        return box && pt.x >= box.x && pt.x <= box.x + box.w && pt.y >= box.y && pt.y <= box.y + box.h;
+      }
+
+      canvas.addEventListener('pointerdown', (ev) => {
+        if (state.isRecording) return;
+        const pt = canvasPt(ev);
+        if (hit(pt, hitboxes.reply)) state.activeDrag = 'reply';
+        else if (hit(pt, hitboxes.watermark)) state.activeDrag = 'watermark';
+        else if (hit(pt, hitboxes.text)) state.activeDrag = 'text';
+        else return;
+        ev.preventDefault();
+        try { canvas.setPointerCapture(ev.pointerId); } catch (_) {}
+        drawFrame();
+      });
+
+      canvas.addEventListener('pointermove', (ev) => {
+        if (!state.activeDrag) return;
+        ev.preventDefault();
+        const pt = canvasPt(ev);
+        const nx = Math.min(1, Math.max(0, pt.x / canvas.width));
+        const ny = Math.min(1, Math.max(0, pt.y / canvas.height));
+
+        if (state.activeDrag === 'text') {
+          state.text.x = Math.min(0.30, nx);
+          state.text.y = Math.min(0.45, Math.max(0.04, ny));
+          $('textYSlider').value = Math.round(state.text.y * 100);
+          $('textYVal').textContent = `${Math.round(state.text.y * 100)}%`;
+        } else if (state.activeDrag === 'watermark') {
+          state.watermark.x = nx;
+          state.watermark.y = ny;
+          $('wmXSlider').value = Math.round(nx * 100);
+          $('wmYSlider').value = Math.round(ny * 100);
+          $('wmXVal').textContent = `${Math.round(nx * 100)}%`;
+          $('wmYVal').textContent = `${Math.round(ny * 100)}%`;
+        } else if (state.activeDrag === 'reply') {
+          state.reply.x = nx;
+          state.reply.y = Math.min(0.95, Math.max(0.50, ny));
+          $('replyYSlider').value = Math.round(state.reply.y * 100);
+          $('replyYVal').textContent = `${Math.round(state.reply.y * 100)}%`;
+        }
+        drawFrame();
+      });
+
+      const endDrag = (ev) => {
+        if (!state.activeDrag) return;
+        state.activeDrag = null;
+        try { canvas.releasePointerCapture(ev.pointerId); } catch (_) {}
+        drawFrame();
+      };
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      // ==================================================
+      // EXPORT (MP4 PREFERRED, WEBM FALLBACK)
+      // ==================================================
+      function detectMime() {
+        const list = [
+          'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+          'video/mp4',
+          'video/webm;codecs=vp9,opus',
+          'video/webm',
+        ];
+        if (typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function') {
+          for (const m of list) {
+            try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (_) {}
+          }
+        }
+        return '';
+      }
+
+      const initialMime = detectMime();
+      $('mimeReadout').textContent = initialMime || 'Browser default MediaRecorder format';
+
+      function clearExports() {
+        while (state.exportedItems.length > 0) {
+          const item = state.exportedItems.pop();
+          if (item.url) URL.revokeObjectURL(item.url);
+        }
+      }
+
+      function openExportModal(results) {
+        const list = $('exportList');
+        list.innerHTML = '';
+        $('exportModalTitle').textContent = results.length === 1 ? `Reel ${results[0].index + 1} Ready` : `${results.length} Reels Ready`;
+        $('exportModalMeta').textContent = `Format: ${results[0].format} • Audio: ${results[0].hasAudio ? 'Included' : 'Video Only'}`;
+
+        results.forEach((res) => {
+          const item = document.createElement('div');
+          item.className = 'export-item';
+
+          const header = document.createElement('div');
+          header.style.cssText = 'display:flex; justify-content:space-between; font-size:12px; font-weight:700;';
+          header.innerHTML = `<span>${res.filename} (${fmtSec(res.duration)})</span><span style="color:var(--muted); font-family:ui-monospace,monospace;">${fmtBytes(res.blob.size)}</span>`;
+          item.appendChild(header);
+
+          const pv = document.createElement('video');
+          pv.src = res.url;
+          pv.controls = true;
+          pv.playsInline = true;
+          item.appendChild(pv);
+
+          let shareFile = null;
+          let canShare = false;
+          try {
+            shareFile = new File([res.blob], res.filename, { type: res.blob.type || 'video/mp4' });
+            canShare = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [shareFile] });
+          } catch (_) {}
+
+          const actions = document.createElement('div');
+          actions.className = canShare ? 'export-actions has-share' : 'export-actions';
+
+          if (canShare && shareFile) {
+            const shareBtn = document.createElement('button');
+            shareBtn.type = 'button';
+            shareBtn.className = 'btn-amber';
+            shareBtn.textContent = 'Save / Share to Photos';
+            shareBtn.addEventListener('click', async () => {
+              try {
+                await navigator.share({ files: [shareFile], title: res.filename });
+              } catch (err) {
+                if (err && err.name !== 'AbortError') {
+                  showToast('Share failed — use Download File instead.', true);
+                }
+              }
+            });
+            actions.appendChild(shareBtn);
+          }
+
+          const dl = document.createElement('a');
+          dl.href = res.url;
+          dl.download = res.filename;
+          dl.className = canShare ? 'file-btn btn-dark' : 'file-btn btn-amber';
+          dl.style.textDecoration = 'none';
+          dl.textContent = 'Download File';
+          actions.appendChild(dl);
+
+          item.appendChild(actions);
+          list.appendChild(item);
+        });
+
+        $('exportModal').classList.add('show');
+      }
+
+      $('closeModalBtn').addEventListener('click', () => {
+        $('exportModal').classList.remove('show');
+      });
+
+      function recordSegment(index) {
+        return new Promise((resolve, reject) => {
+          if (typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+            reject(new Error('MediaRecorder or canvas.captureStream is not supported in this browser.'));
+            return;
+          }
+
+          state.activeReelIndex = index;
+          state.activeDrag = null;
+          syncReplyEditor();
+          renderTimeline();
+
+          const start = state.cuts[index] || 0;
+          const end = state.cuts[index + 1] ?? state.duration;
+          const segDurSec = Math.max(0.2, end - start);
+          const durMs = segDurSec * 1000;
+
+          const vStream = canvas.captureStream(30);
+          let audioTracks = [];
+          if (state.videoLoaded && !state.isMuted) {
+            const dest = ensureAudioGraph();
+            if (dest && dest.stream) audioTracks = dest.stream.getAudioTracks();
+          }
+
+          const combined = new MediaStream([...vStream.getVideoTracks(), ...audioTracks]);
+          const mime = detectMime();
+          let recorder;
+          try {
+            recorder = mime ? new MediaRecorder(combined, { mimeType: mime }) : new MediaRecorder(combined);
+          } catch (_) {
+            recorder = new MediaRecorder(combined);
+          }
+          state.activeRecorder = recorder;
+
+          const chunks = [];
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+          };
+          recorder.onerror = (ev) => reject(ev.error || new Error('MediaRecorder error'));
+          recorder.onstop = () => {
+            state.activeRecorder = null;
+            pausePlayback();
+            if (state.cancelRequested) {
+              reject(new Error('Export cancelled.'));
+              return;
+            }
+            const finalMime = recorder.mimeType || mime || 'video/mp4';
+            const isMp4 = finalMime.toLowerCase().includes('mp4');
+            const blob = new Blob(chunks, { type: finalMime });
+            const url = URL.createObjectURL(blob);
+            const item = {
+              index,
+              blob,
+              url,
+              duration: segDurSec,
+              filename: `reel-${index + 1}.${isMp4 ? 'mp4' : 'webm'}`,
+              format: isMp4 ? 'MP4' : 'WebM',
+              hasAudio: audioTracks.length > 0,
+            };
+            state.exportedItems.push(item);
+            resolve(item);
+          };
+
+          if (state.videoLoaded) {
+            try { video.currentTime = start; } catch (_) {}
+          }
+          state.playheadTime = start;
+          startPlayback();
+          recorder.start(200);
+
+          const t0 = Date.now();
+          const timer = setInterval(() => {
+            if (state.cancelRequested) {
+              clearInterval(timer);
+              if (recorder.state === 'recording') {
+                try { recorder.stop(); } catch (_) {}
+              }
+              return;
+            }
+            const elapsedMs = Date.now() - t0;
+            const currentPos = state.videoLoaded ? video.currentTime : state.playheadTime;
+            const pct = Math.min(100, Math.round((elapsedMs / durMs) * 100));
+            $('exportStatusText').textContent = `Recording Reel ${index + 1} (${fmtSec(segDurSec)})...`;
+            $('exportPctText').textContent = `${pct}%`;
+            $('exportProgressFill').style.width = `${pct}%`;
+
+            // Strict cutoff enforcement: stop at either exact elapsed duration or exact end timestamp
+            if (elapsedMs >= durMs || currentPos >= end) {
+              clearInterval(timer);
+              if (recorder.state === 'recording') {
+                try { recorder.stop(); } catch (_) {}
+              }
+            }
+          }, 60);
+        });
+      }
+
+      async function runExport(indices) {
+        if (state.isRecording) return;
+        clearExports();
+        state.isRecording = true;
+        state.cancelRequested = false;
+        $('exportActiveBtn').disabled = true;
+        $('exportAllBtn').disabled = true;
+        $('exportProgressBox').classList.add('show');
+
+        const results = [];
+        try {
+          if (state.audioCtx && state.audioCtx.state === 'suspended') {
+            await state.audioCtx.resume().catch(() => {});
+          }
+          for (const idx of indices) {
+            if (state.cancelRequested) break;
+            results.push(await recordSegment(idx));
+          }
+          if (!state.cancelRequested && results.length > 0) {
+            openExportModal(results);
+            showToast(results.length === 1 ? `Reel ${results[0].index + 1} ready!` : `${results.length} reels ready!`);
+          }
+        } catch (err) {
+          showToast(err.message || 'Export stopped.', !state.cancelRequested);
+        } finally {
+          state.isRecording = false;
+          state.cancelRequested = false;
+          pausePlayback();
+          $('exportProgressBox').classList.remove('show');
+          $('exportActiveBtn').disabled = false;
+          $('exportAllBtn').disabled = false;
+          drawFrame();
+        }
+      }
+
+      $('exportActiveBtn').addEventListener('click', () => runExport([state.activeReelIndex]));
+      $('exportAllBtn').addEventListener('click', () => runExport(state.lines.map((_, i) => i)));
+      $('cancelExportBtn').addEventListener('click', () => {
+        state.cancelRequested = true;
+        if (state.activeRecorder && state.activeRecorder.state === 'recording') {
+          try { state.activeRecorder.stop(); } catch (_) {}
+        }
+      });
+
+      // ==================================================
+      // CONTROL BINDINGS
+      // ==================================================
+      $('videoYSlider').addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        state.videoY = val / 100;
+        $('videoYBadge').textContent = `${val}%`;
+        drawFrame();
+      });
+      $('resetVideoYBtn').addEventListener('click', () => {
+        state.videoY = 0.38;
+        $('videoYSlider').value = '38';
+        $('videoYBadge').textContent = '38%';
+        drawFrame();
+      });
+
+      $('equalDurSlider').addEventListener('input', (e) => {
+        const val = Math.max(1, Math.min(60, Math.round(Number(e.target.value) || 10)));
+        state.targetClipDur = val;
+        $('equalDurBadge').textContent = `${val}s`;
+      });
+      $('applyAllDurBtn').addEventListener('click', applyTargetDurationToAll);
+      $('resetEqualBtn').addEventListener('click', () => {
+        resetEqualCuts();
+        showToast('Split video equally across all reels.');
+      });
+
+      $('captionsInput').addEventListener('input', handleCaptionsChange);
+
+      $('textSizeSlider').addEventListener('input', (e) => {
+        state.text.size = Number(e.target.value);
+        $('textSizeVal').textContent = `${e.target.value}px`;
+        drawFrame();
+      });
+      $('textYSlider').addEventListener('input', (e) => {
+        state.text.y = Number(e.target.value) / 100;
+        $('textYVal').textContent = `${e.target.value}%`;
+        drawFrame();
+      });
+      $('textColorPicker').addEventListener('input', (e) => {
+        state.text.color = e.target.value;
+        drawFrame();
+      });
+      $('canvasBgPicker').addEventListener('input', (e) => {
+        state.canvasBgColor = e.target.value;
+        drawFrame();
+      });
+      $('textBoldToggle').addEventListener('change', (e) => {
+        state.text.bold = e.target.checked;
+        drawFrame();
+      });
+
+      $('wmRemoveBgToggle').addEventListener('change', (e) => {
+        state.watermark.removeBg = e.target.checked;
+        processWatermark();
+      });
+      $('wmTolSlider').addEventListener('input', (e) => {
+        state.watermark.tolerance = Number(e.target.value);
+        $('wmTolVal').textContent = e.target.value;
+        processWatermark();
+      });
+      $('wmSizeSlider').addEventListener('input', (e) => {
+        state.watermark.sizePx = Number(e.target.value);
+        $('wmSizeVal').textContent = `${e.target.value}px`;
+        drawFrame();
+      });
+      $('wmOpacitySlider').addEventListener('input', (e) => {
+        state.watermark.opacity = Number(e.target.value) / 100;
+        $('wmOpacityVal').textContent = `${e.target.value}%`;
+        drawFrame();
+      });
+      $('wmXSlider').addEventListener('input', (e) => {
+        state.watermark.x = Number(e.target.value) / 100;
+        $('wmXVal').textContent = `${e.target.value}%`;
+        drawFrame();
+      });
+      $('wmYSlider').addEventListener('input', (e) => {
+        state.watermark.y = Number(e.target.value) / 100;
+        $('wmYVal').textContent = `${e.target.value}%`;
+        drawFrame();
+      });
+
+      $('replyShowToggle').addEventListener('change', (e) => {
+        state.reply.show = e.target.checked;
+        drawFrame();
+      });
+      $('replyNameInput').addEventListener('input', (e) => {
+        const r = state.replies[state.activeReelIndex];
+        if (r) r.name = e.target.value;
+        drawFrame();
+      });
+      $('replyHandleInput').addEventListener('input', (e) => {
+        const r = state.replies[state.activeReelIndex];
+        if (r) r.handle = e.target.value;
+        drawFrame();
+      });
+      $('replyTextInput').addEventListener('input', (e) => {
+        const r = state.replies[state.activeReelIndex];
+        if (r) r.text = e.target.value;
+        drawFrame();
+      });
+      $('replyYSlider').addEventListener('input', (e) => {
+        state.reply.y = Number(e.target.value) / 100;
+        $('replyYVal').textContent = `${e.target.value}%`;
+        drawFrame();
+      });
+      $('randomizeThisBtn').addEventListener('click', () => {
+        state.replies[state.activeReelIndex] = makeRandomReply();
+        syncReplyEditor();
+        drawFrame();
+        showToast(`Randomized Reel ${state.activeReelIndex + 1} reply`);
+      });
+      $('randomizeAllBtn').addEventListener('click', () => {
+        const used = new Set();
+        state.replies = state.lines.map(() => {
+          const r = makeRandomReply(used);
+          used.add(r.name);
+          return r;
+        });
+        syncReplyEditor();
+        drawFrame();
+        showToast(`Randomized all ${state.replies.length} reply cards`);
+      });
+
+      // Initialize
+      state.lines = parseLines();
+      syncRepliesToLines();
+      resetEqualCuts();
+      drawFrame();
+    })();
+  </script>
+</body>
+</html>
